@@ -1,0 +1,25 @@
+services:
+  app:
+    build: .
+    image: ops-dashboard:latest
+    ports:
+      - "${APP_PORT:-8090}:8090"
+    environment:
+      OPS_ADMIN_USERNAME: ${OPS_ADMIN_USERNAME:-admin}
+      OPS_ADMIN_PASSWORD: ${OPS_ADMIN_PASSWORD:-change-me}
+      FARMA_HEALTH_URL: ${FARMA_HEALTH_URL:-http://host.docker.internal:8081/q/health}
+      FARMA_STATS_URL: ${FARMA_STATS_URL:-http://host.docker.internal:8081/admin/stats}
+      FARMA_ADMIN_KEY: ${FARMA_ADMIN_KEY:-}
+      PCELINJAK_HEALTH_URL: ${PCELINJAK_HEALTH_URL:-http://host.docker.internal:8082/q/health}
+      PCELINJAK_STATS_URL: ${PCELINJAK_STATS_URL:-http://host.docker.internal:8082/admin/stats}
+      PCELINJAK_ADMIN_KEY: ${PCELINJAK_ADMIN_KEY:-}
+      NOTIFICATION_HEALTH_URL: ${NOTIFICATION_HEALTH_URL:-http://host.docker.internal:8087/q/health}
+      NOTIFICATION_STATS_URL: ${NOTIFICATION_STATS_URL:-http://host.docker.internal:8087/admin/stats}
+      NOTIFICATION_ADMIN_KEY: ${NOTIFICATION_ADMIN_KEY:-}
+      CVMAKER_HEALTH_URL: ${CVMAKER_HEALTH_URL:-http://host.docker.internal:8086/q/health}
+      CVMAKER_STATS_URL: ${CVMAKER_STATS_URL:-http://host.docker.internal:8086/admin/stats}
+      CVMAKER_ADMIN_KEY: ${CVMAKER_ADMIN_KEY:-}
+      QUARKUS_HTTP_PORT: "8090"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped

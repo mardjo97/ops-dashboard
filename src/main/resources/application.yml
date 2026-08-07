@@ -1,0 +1,35 @@
+quarkus:
+  application:
+    name: ops-dashboard
+  http:
+    port: 8090
+  qute:
+    dev-mode:
+      no-restart-templates: /**/*.html
+
+ops:
+  admin:
+    username: ${OPS_ADMIN_USERNAME:admin}
+    password: ${OPS_ADMIN_PASSWORD:change-me}
+    session-ttl-hours: 12
+  services:
+    - id: farma
+      name: Farma
+      health-url: ${FARMA_HEALTH_URL:http://host.docker.internal:8081/q/health}
+      stats-url: ${FARMA_STATS_URL:http://host.docker.internal:8081/admin/stats}
+      admin-key: ${FARMA_ADMIN_KEY:}
+    - id: pcelinjak
+      name: Pčelinjak
+      health-url: ${PCELINJAK_HEALTH_URL:http://host.docker.internal:8082/q/health}
+      stats-url: ${PCELINJAK_STATS_URL:http://host.docker.internal:8082/admin/stats}
+      admin-key: ${PCELINJAK_ADMIN_KEY:}
+    - id: notification
+      name: Notification Service
+      health-url: ${NOTIFICATION_HEALTH_URL:http://host.docker.internal:8087/q/health}
+      stats-url: ${NOTIFICATION_STATS_URL:http://host.docker.internal:8087/admin/stats}
+      admin-key: ${NOTIFICATION_ADMIN_KEY:}
+    - id: cvmaker
+      name: CV Maker
+      health-url: ${CVMAKER_HEALTH_URL:http://host.docker.internal:8086/q/health}
+      stats-url: ${CVMAKER_STATS_URL:http://host.docker.internal:8086/admin/stats}
+      admin-key: ${CVMAKER_ADMIN_KEY:}

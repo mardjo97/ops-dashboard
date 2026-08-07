@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Ops Dashboard</title>
+    <link rel="stylesheet" href="/styles.css">
+    <meta http-equiv="refresh" content="60">
+</head>
+<body>
+<header class="top">
+    <div>
+        <h1>Hexatech Ops</h1>
+        <p class="muted">{upCount}/{total} services up · signed in as {username}</p>
+    </div>
+    <form method="post" action="/logout">
+        <button type="submit" class="secondary">Logout</button>
+    </form>
+</header>
+
+<section class="grid">
+    {#for s in services}
+    <article class="card service {s.up ? 'up' : 'down'}">
+        <div class="row">
+            <h2>{s.name}</h2>
+            <span class="badge">{s.up ? 'UP' : 'DOWN'}</span>
+        </div>
+        <p class="muted">Health: {s.healthDetail}{#if s.latencyMs} · {s.latencyMs} ms{/if}</p>
+        {#if s.statsError}
+        <p class="warn">Stats: {s.statsError}</p>
+        {#else if s.stats}
+        <ul class="stats">
+            {#for e in s.stats.entrySet}
+            <li><span>{e.key}</span><strong>{e.value}</strong></li>
+            {/for}
+        </ul>
+        {/if}
+    </article>
+    {/for}
+</section>
+</body>
+</html>
