@@ -7,14 +7,12 @@ services:
     environment:
       OPS_ADMIN_USERNAME: ${OPS_ADMIN_USERNAME:-admin}
       OPS_ADMIN_PASSWORD: ${OPS_ADMIN_PASSWORD:-change-me}
-      FARMA_ADMIN_KEY: ${FARMA_ADMIN_KEY:-}
-      PCELINJAK_ADMIN_KEY: ${PCELINJAK_ADMIN_KEY:-}
-      CVMAKER_ADMIN_KEY: ${CVMAKER_ADMIN_KEY:-}
-      NOTIFICATION_ADMIN_KEY: ${NOTIFICATION_ADMIN_KEY:-}
       OPS_DATA_DIR: /data
       # Host /opt is mounted at /host/opt — do NOT mount over /opt (Temurin Java lives there)
       OPS_DEPLOY_ROOT: /host/opt
       QUARKUS_HTTP_PORT: "8090"
+    env_file:
+      - .env
     volumes:
       - ops_dashboard_data:/data
       - /var/run/docker.sock:/var/run/docker.sock

@@ -218,23 +218,34 @@ $pathEscapedForRemote = $path -replace "'", "'\\''"
 $appPort = $config["APP_PORT"]; if (-not $appPort) { $appPort = "8090" }
 $adminUser = $config["OPS_ADMIN_USERNAME"]; if (-not $adminUser) { $adminUser = "admin" }
 $adminPass = $config["OPS_ADMIN_PASSWORD"]; if (-not $adminPass) { $adminPass = "change-me" }
-$farmaAdminKey = $config["FARMA_ADMIN_KEY"]; if (-not $farmaAdminKey) { $farmaAdminKey = "" }
-$pcelinjakAdminKey = $config["PCELINJAK_ADMIN_KEY"]; if (-not $pcelinjakAdminKey) { $pcelinjakAdminKey = "" }
-$cvmakerAdminKey = $config["CVMAKER_ADMIN_KEY"]; if (-not $cvmakerAdminKey) { $cvmakerAdminKey = "" }
-$notificationAdminKey = $config["NOTIFICATION_ADMIN_KEY"]; if (-not $notificationAdminKey) { $notificationAdminKey = "" }
+$farmaAdminKey = $config["FARMA_ADMIN_KEY"]
+$pcelinjakAdminKey = $config["PCELINJAK_ADMIN_KEY"]
+$cvmakerAdminKey = $config["CVMAKER_ADMIN_KEY"]
+$notificationAdminKey = $config["NOTIFICATION_ADMIN_KEY"]
 
-$exportComposeEnv = "export APP_PORT='$(Esc $appPort)'; export OPS_ADMIN_USERNAME='$(Esc $adminUser)'; export OPS_ADMIN_PASSWORD='$(Esc $adminPass)'; export FARMA_ADMIN_KEY='$(Esc $farmaAdminKey)'; export PCELINJAK_ADMIN_KEY='$(Esc $pcelinjakAdminKey)'; export CVMAKER_ADMIN_KEY='$(Esc $cvmakerAdminKey)'; export NOTIFICATION_ADMIN_KEY='$(Esc $notificationAdminKey)'; "
+$exportParts = @(
+    "export APP_PORT='$(Esc $appPort)'",
+    "export OPS_ADMIN_USERNAME='$(Esc $adminUser)'",
+    "export OPS_ADMIN_PASSWORD='$(Esc $adminPass)'"
+)
+# Quarkus ConfigMapping reads OPS_*_ADMIN_KEY; skip blanks (SmallRye rejects "")
+if ($farmaAdminKey) { $exportParts += "export OPS_FARMA_ADMIN_KEY='$(Esc $farmaAdminKey)'" }
+if ($pcelinjakAdminKey) { $exportParts += "export OPS_PCELINJAK_ADMIN_KEY='$(Esc $pcelinjakAdminKey)'" }
+if ($cvmakerAdminKey) { $exportParts += "export OPS_CVMAKER_ADMIN_KEY='$(Esc $cvmakerAdminKey)'" }
+if ($notificationAdminKey) { $exportParts += "export OPS_NOTIFICATION_ADMIN_KEY='$(Esc $notificationAdminKey)'" }
+$exportComposeEnv = ($exportParts -join "; ") + "; "
 
-# Persist env for later restarts / compose without shell exports
-$envFileBody = @"
-APP_PORT=$appPort
-OPS_ADMIN_USERNAME=$adminUser
-OPS_ADMIN_PASSWORD=$adminPass
-FARMA_ADMIN_KEY=$farmaAdminKey
-PCELINJAK_ADMIN_KEY=$pcelinjakAdminKey
-CVMAKER_ADMIN_KEY=$cvmakerAdminKey
-NOTIFICATION_ADMIN_KEY=$notificationAdminKey
-"@
+# Persist env for later restarts / compose without shell exports (omit blank admin keys)
+$envLines = @(
+    "APP_PORT=$appPort",
+    "OPS_ADMIN_USERNAME=$adminUser",
+    "OPS_ADMIN_PASSWORD=$adminPass"
+)
+if ($farmaAdminKey) { $envLines += "OPS_FARMA_ADMIN_KEY=$farmaAdminKey" }
+if ($pcelinjakAdminKey) { $envLines += "OPS_PCELINJAK_ADMIN_KEY=$pcelinjakAdminKey" }
+if ($cvmakerAdminKey) { $envLines += "OPS_CVMAKER_ADMIN_KEY=$cvmakerAdminKey" }
+if ($notificationAdminKey) { $envLines += "OPS_NOTIFICATION_ADMIN_KEY=$notificationAdminKey" }
+$envFileBody = ($envLines -join "`n") + "`n"
 $envFileBody = $envFileBody -replace "`r`n", "`n" -replace "`r", ""
 Write-Host "Writing .env on server..." -ForegroundColor DarkCyan
 $envB64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($envFileBody))

@@ -147,8 +147,9 @@ public class ServiceRegistry {
         return changed;
     }
 
-    private boolean applyAdminKey(String serviceId, String key) {
-        if (key == null || key.isBlank()) {
+    private boolean applyAdminKey(String serviceId, Optional<String> keyOpt) {
+        String key = keyOpt == null ? null : keyOpt.filter(k -> !k.isBlank()).orElse(null);
+        if (key == null) {
             return false;
         }
         for (ManagedService s : services) {

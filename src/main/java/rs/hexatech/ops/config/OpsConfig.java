@@ -4,6 +4,8 @@ import io.smallrye.config.ConfigMapping;
 import io.smallrye.config.WithDefault;
 import io.smallrye.config.WithName;
 
+import java.util.Optional;
+
 @ConfigMapping(prefix = "ops")
 public interface OpsConfig {
 
@@ -25,21 +27,18 @@ public interface OpsConfig {
     @WithDefault("git")
     String gitBin();
 
+    /** Optional: empty/unset is fine (SmallRye rejects "" for plain String). */
     @WithName("farma-admin-key")
-    @WithDefault("")
-    String farmaAdminKey();
+    Optional<String> farmaAdminKey();
 
     @WithName("pcelinjak-admin-key")
-    @WithDefault("")
-    String pcelinjakAdminKey();
+    Optional<String> pcelinjakAdminKey();
 
     @WithName("cvmaker-admin-key")
-    @WithDefault("")
-    String cvmakerAdminKey();
+    Optional<String> cvmakerAdminKey();
 
     @WithName("notification-admin-key")
-    @WithDefault("")
-    String notificationAdminKey();
+    Optional<String> notificationAdminKey();
 
     interface Admin {
         String username();
