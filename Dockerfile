@@ -17,8 +17,9 @@ COPY --from=docker:27-cli /usr/local/libexec/docker/cli-plugins/ /usr/local/lib/
 RUN apt-get update \
     && apt-get install -y --no-install-recommends curl ca-certificates git \
     && rm -rf /var/lib/apt/lists/* \
-    && mkdir -p /data \
-    && ln -sf /usr/local/lib/docker/cli-plugins/docker-compose /usr/local/libexec/docker/cli-plugins/docker-compose 2>/dev/null || true
+    && mkdir -p /data /tmp/docker-config \
+    && ln -sf /usr/local/lib/docker/cli-plugins/docker-compose /usr/local/libexec/docker/cli-plugins/docker-compose 2>/dev/null || true \
+    && test -x "${JAVA_HOME}/bin/java"
 
 ENV JAVA_OPTS_APPEND="-Dquarkus.http.host=0.0.0.0 -Djava.util.logging.manager=org.jboss.logmanager.LogManager"
 ENV OPS_DATA_DIR=/data
@@ -34,4 +35,5 @@ USER root
 EXPOSE 8090
 HEALTHCHECK --interval=15s --timeout=5s --start-period=40s --retries=5 \
   CMD curl -fsS http://127.0.0.1:8090/q/health/ready || exit 1
-ENTRYPOINT ["bash", "-c", "mkdir -p /tmp/docker-config && exec java $JAVA_OPTS_APPEND -jar /app/quarkus-run.jar"]
+# Use JAVA_HOME explicitly — plain `java` was missing from PATH in this image layout
+ENTRYPOINT ["bash", "-c", "exec \"$JAVA_HOME/bin/java\" $JAVA_OPTS_APPEND -jar /app/quarkus-run.jar"]
