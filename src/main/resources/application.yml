@@ -3,9 +3,6 @@ quarkus:
     name: ops-dashboard
   http:
     port: 8090
-  qute:
-    dev-mode:
-      no-restart-templates: /**/*.html
 
 ops:
   admin:
