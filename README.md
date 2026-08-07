@@ -6,6 +6,20 @@ Quarkus admin panel for Farma, Pčelinjak, Notification Service, and CV Maker.
 - **Health:** polls each service `/q/health`
 - **Stats:** polls `/admin/stats` with `X-Admin-Key` (shows “not implemented” until each backend adds it)
 
+## Deploy (server)
+
+Same style as Farma / notification-service:
+
+```powershell
+# config.local already prepared for beeback (or copy from config.example)
+.\deploy\deploy.ps1 -Environment prod -Setup
+.\deploy\deploy.ps1 -Environment prod -Build
+```
+
+UI: http://SERVER:8090  
+
+Login: `OPS_ADMIN_USERNAME` / `OPS_ADMIN_PASSWORD` from `deploy/config.local`.
+
 ## Run locally
 
 ```bash
