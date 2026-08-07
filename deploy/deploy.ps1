@@ -198,19 +198,7 @@ $appPort = $config["APP_PORT"]; if (-not $appPort) { $appPort = "8090" }
 $adminUser = $config["OPS_ADMIN_USERNAME"]; if (-not $adminUser) { $adminUser = "admin" }
 $adminPass = $config["OPS_ADMIN_PASSWORD"]; if (-not $adminPass) { $adminPass = "change-me" }
 
-$envKeys = @(
-    "FARMA_HEALTH_URL","FARMA_STATS_URL","FARMA_ADMIN_KEY",
-    "PCELINJAK_HEALTH_URL","PCELINJAK_STATS_URL","PCELINJAK_ADMIN_KEY",
-    "NOTIFICATION_HEALTH_URL","NOTIFICATION_STATS_URL","NOTIFICATION_ADMIN_KEY",
-    "CVMAKER_HEALTH_URL","CVMAKER_STATS_URL","CVMAKER_ADMIN_KEY"
-)
-
 $exportComposeEnv = "export APP_PORT='$(Esc $appPort)'; export OPS_ADMIN_USERNAME='$(Esc $adminUser)'; export OPS_ADMIN_PASSWORD='$(Esc $adminPass)'; "
-foreach ($k in $envKeys) {
-    if ($config.ContainsKey($k) -and $config[$k]) {
-        $exportComposeEnv += "export $k='$(Esc $config[$k])'; "
-    }
-}
 
 if ($Build) {
     Write-Host "Building and starting containers..." -ForegroundColor Yellow

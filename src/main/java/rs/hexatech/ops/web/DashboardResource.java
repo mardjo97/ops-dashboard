@@ -8,28 +8,46 @@ import jakarta.ws.rs.FormParam;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.NewCookie;
 import jakarta.ws.rs.core.Response;
+import rs.hexatech.ops.actions.DockerActionService;
 import rs.hexatech.ops.auth.SessionStore;
 import rs.hexatech.ops.config.OpsConfig;
 import rs.hexatech.ops.monitor.ServiceMonitor;
 import rs.hexatech.ops.monitor.ServiceStatus;
+import rs.hexatech.ops.registry.ManagedService;
+import rs.hexatech.ops.registry.ServiceRegistry;
 
 import java.net.URI;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Optional;
 
 @Path("/")
 public class DashboardResource {
 
     private final SessionStore sessionStore;
     private final ServiceMonitor serviceMonitor;
+    private final ServiceRegistry serviceRegistry;
+    private final DockerActionService dockerActionService;
     private final OpsConfig opsConfig;
 
-    public DashboardResource(SessionStore sessionStore, ServiceMonitor serviceMonitor, OpsConfig opsConfig) {
+    public DashboardResource(
+            SessionStore sessionStore,
+            ServiceMonitor serviceMonitor,
+            ServiceRegistry serviceRegistry,
+            DockerActionService dockerActionService,
+            OpsConfig opsConfig
+    ) {
         this.sessionStore = sessionStore;
         this.serviceMonitor = serviceMonitor;
+        this.serviceRegistry = serviceRegistry;
+        this.dockerActionService = dockerActionService;
         this.opsConfig = opsConfig;
     }
 
@@ -37,19 +55,40 @@ public class DashboardResource {
     public static class Templates {
         public static native TemplateInstance login(String error);
 
-        public static native TemplateInstance dashboard(String username, List<ServiceStatus> services, int upCount, int total);
+        public static native TemplateInstance dashboard(
+                String username,
+                List<ServiceStatus> services,
+                int upCount,
+                int total,
+                String flash,
+                boolean flashOk,
+                String deployRoot
+        );
     }
 
     @GET
     @Produces(MediaType.TEXT_HTML)
-    public Response home(@CookieParam(SessionStore.COOKIE_NAME) String sessionId) {
-        return sessionStore.getValid(sessionId)
-                .map(session -> {
-                    List<ServiceStatus> services = serviceMonitor.collect();
-                    long up = services.stream().filter(ServiceStatus::up).count();
-                    return Response.ok(Templates.dashboard(session.username(), services, (int) up, services.size())).build();
-                })
-                .orElseGet(() -> Response.seeOther(URI.create("/login")).build());
+    public Response home(
+            @CookieParam(SessionStore.COOKIE_NAME) String sessionId,
+            @QueryParam("msg") String msg,
+            @QueryParam("ok") String ok
+    ) {
+        Optional<SessionStore.Session> session = sessionStore.getValid(sessionId);
+        if (session.isEmpty()) {
+            return Response.seeOther(URI.create("/login")).build();
+        }
+        List<ServiceStatus> services = serviceMonitor.collect();
+        long up = services.stream().filter(ServiceStatus::up).count();
+        boolean flashOk = ok == null || !"0".equals(ok);
+        return Response.ok(Templates.dashboard(
+                session.get().username(),
+                services,
+                (int) up,
+                services.size(),
+                msg,
+                flashOk,
+                opsConfig.deployRoot()
+        )).build();
     }
 
     @GET
@@ -72,10 +111,10 @@ public class DashboardResource {
                     .entity(Templates.login("Invalid username or password"))
                     .build();
         }
-        String sessionId = sessionStore.createSession(username);
+        String sid = sessionStore.createSession(username);
         int maxAge = opsConfig.admin().sessionTtlHours() * 3600;
         NewCookie cookie = new NewCookie.Builder(SessionStore.COOKIE_NAME)
-                .value(sessionId)
+                .value(sid)
                 .path("/")
                 .maxAge(maxAge)
                 .httpOnly(true)
@@ -97,19 +136,107 @@ public class DashboardResource {
         return Response.seeOther(URI.create("/login")).cookie(cleared).build();
     }
 
-    @GET
-    @Path("/api/status")
-    @Produces(MediaType.APPLICATION_JSON)
-    public Response apiStatus(@CookieParam(SessionStore.COOKIE_NAME) String sessionId) {
-        if (sessionStore.getValid(sessionId).isEmpty()) {
-            return Response.status(Response.Status.UNAUTHORIZED).entity(MapOf.error("unauthorized")).build();
-        }
-        return Response.ok(serviceMonitor.collect()).build();
+    @POST
+    @Path("/services/{id}/start")
+    public Response start(@CookieParam(SessionStore.COOKIE_NAME) String sessionId, @PathParam("id") String id) {
+        return runAction(sessionId, id, dockerActionService::start);
     }
 
-    private static final class MapOf {
-        static java.util.Map<String, String> error(String message) {
-            return java.util.Map.of("error", message);
+    @POST
+    @Path("/services/{id}/stop")
+    public Response stop(@CookieParam(SessionStore.COOKIE_NAME) String sessionId, @PathParam("id") String id) {
+        return runAction(sessionId, id, dockerActionService::stop);
+    }
+
+    @POST
+    @Path("/services/{id}/restart")
+    public Response restart(@CookieParam(SessionStore.COOKIE_NAME) String sessionId, @PathParam("id") String id) {
+        return runAction(sessionId, id, dockerActionService::restart);
+    }
+
+    @POST
+    @Path("/services/{id}/deploy")
+    public Response deploy(@CookieParam(SessionStore.COOKIE_NAME) String sessionId, @PathParam("id") String id) {
+        return runAction(sessionId, id, dockerActionService::deploy);
+    }
+
+    @POST
+    @Path("/services")
+    @Consumes(MediaType.APPLICATION_FORM_URLENCODED)
+    public Response addService(
+            @CookieParam(SessionStore.COOKIE_NAME) String sessionId,
+            @FormParam("id") String id,
+            @FormParam("name") String name,
+            @FormParam("gitUrl") String gitUrl,
+            @FormParam("deployPath") String deployPath,
+            @FormParam("composeProject") String composeProject,
+            @FormParam("healthUrl") String healthUrl,
+            @FormParam("statsUrl") String statsUrl,
+            @FormParam("adminKey") String adminKey,
+            @FormParam("cloneNow") String cloneNow
+    ) {
+        if (sessionStore.getValid(sessionId).isEmpty()) {
+            return Response.seeOther(URI.create("/login")).build();
         }
+        try {
+            ManagedService service = new ManagedService();
+            service.id = id;
+            service.name = name;
+            service.gitUrl = gitUrl;
+            service.deployPath = deployPath;
+            service.composeProject = composeProject;
+            service.healthUrl = healthUrl;
+            service.statsUrl = statsUrl;
+            service.adminKey = adminKey;
+            ManagedService saved = serviceRegistry.add(service);
+
+            StringBuilder msg = new StringBuilder("Added service ").append(saved.id);
+            if ("on".equalsIgnoreCase(cloneNow) || "true".equalsIgnoreCase(cloneNow)) {
+                DockerActionService.ActionResult clone = dockerActionService.cloneOnly(saved);
+                msg.append('\n').append(clone.output());
+                return redirectFlash(clone.ok(), msg.toString());
+            }
+            return redirectFlash(true, msg + " (saved to data/services.json)");
+        } catch (Exception e) {
+            return redirectFlash(false, e.getMessage());
+        }
+    }
+
+    @POST
+    @Path("/services/{id}/delete")
+    public Response deleteService(
+            @CookieParam(SessionStore.COOKIE_NAME) String sessionId,
+            @PathParam("id") String id
+    ) {
+        if (sessionStore.getValid(sessionId).isEmpty()) {
+            return Response.seeOther(URI.create("/login")).build();
+        }
+        serviceRegistry.remove(id);
+        return redirectFlash(true, "Removed " + id + " from registry (containers not deleted)");
+    }
+
+    private Response runAction(
+            String sessionId,
+            String id,
+            java.util.function.Function<ManagedService, DockerActionService.ActionResult> action
+    ) {
+        if (sessionStore.getValid(sessionId).isEmpty()) {
+            return Response.seeOther(URI.create("/login")).build();
+        }
+        Optional<ManagedService> service = serviceRegistry.find(id);
+        if (service.isEmpty()) {
+            return redirectFlash(false, "Unknown service: " + id);
+        }
+        try {
+            DockerActionService.ActionResult result = action.apply(service.get());
+            return redirectFlash(result.ok(), result.output());
+        } catch (Exception e) {
+            return redirectFlash(false, e.getMessage());
+        }
+    }
+
+    private Response redirectFlash(boolean ok, String message) {
+        String encoded = URLEncoder.encode(message == null ? "" : message, StandardCharsets.UTF_8);
+        return Response.seeOther(URI.create("/?ok=" + (ok ? "1" : "0") + "&msg=" + encoded)).build();
     }
 }

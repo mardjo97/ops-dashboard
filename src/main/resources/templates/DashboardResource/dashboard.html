@@ -5,18 +5,21 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Ops Dashboard</title>
     <link rel="stylesheet" href="/styles.css">
-    <meta http-equiv="refresh" content="60">
 </head>
 <body>
 <header class="top">
     <div>
         <h1>Hexatech Ops</h1>
-        <p class="muted">{upCount}/{total} services up · signed in as {username}</p>
+        <p class="muted">{upCount}/{total} up · {username} · registry under {deployRoot}</p>
     </div>
     <form method="post" action="/logout">
         <button type="submit" class="secondary">Logout</button>
     </form>
 </header>
+
+{#if flash}
+<pre class="flash {flashOk ? 'ok' : 'err'}">{flash}</pre>
+{/if}
 
 <section class="grid">
     {#for s in services}
@@ -26,6 +29,7 @@
             <span class="badge">{s.up ? 'UP' : 'DOWN'}</span>
         </div>
         <p class="muted">Health: {s.healthDetail}{#if s.latencyMs} · {s.latencyMs} ms{/if}</p>
+        <p class="muted tiny">{s.deployPath}</p>
         {#if s.statsError}
         <p class="warn">Stats: {s.statsError}</p>
         {#else if s.stats}
@@ -35,8 +39,50 @@
             {/for}
         </ul>
         {/if}
+        <div class="actions">
+            <form method="post" action="/services/{s.id}/start"><button type="submit">Start</button></form>
+            <form method="post" action="/services/{s.id}/stop"><button type="submit" class="secondary">Stop</button></form>
+            <form method="post" action="/services/{s.id}/restart"><button type="submit" class="secondary">Restart</button></form>
+            <form method="post" action="/services/{s.id}/deploy" onsubmit="return confirm('git pull + compose up --build for {s.id}?')"><button type="submit">Deploy</button></form>
+            <form method="post" action="/services/{s.id}/delete" onsubmit="return confirm('Remove {s.id} from registry only?')"><button type="submit" class="danger">Remove</button></form>
+        </div>
     </article>
     {/for}
+</section>
+
+<section class="card add">
+    <h2>Add service / repo</h2>
+    <p class="muted">Sačuva se u <code>data/services.json</code>. Deploy path mora biti pod <code>{deployRoot}</code>.</p>
+    <form method="post" action="/services" class="add-form">
+        <label>ID (slug)
+            <input name="id" placeholder="plainday" required pattern="[a-z0-9-_]+">
+        </label>
+        <label>Name
+            <input name="name" placeholder="Plainday" required>
+        </label>
+        <label>Git URL
+            <input name="gitUrl" placeholder="https://github.com/mardjo97/plainday.git">
+        </label>
+        <label>Deploy path
+            <input name="deployPath" placeholder="{deployRoot}/plainday">
+        </label>
+        <label>Compose project
+            <input name="composeProject" placeholder="plainday">
+        </label>
+        <label>Health URL
+            <input name="healthUrl" placeholder="http://host.docker.internal:8091/q/health" required>
+        </label>
+        <label>Stats URL
+            <input name="statsUrl" placeholder="http://host.docker.internal:8091/admin/stats">
+        </label>
+        <label>Admin key (X-Admin-Key)
+            <input name="adminKey" placeholder="optional">
+        </label>
+        <label class="check">
+            <input type="checkbox" name="cloneNow" value="on"> Clone repo now (git clone into deploy path)
+        </label>
+        <button type="submit">Add service</button>
+    </form>
 </section>
 </body>
 </html>

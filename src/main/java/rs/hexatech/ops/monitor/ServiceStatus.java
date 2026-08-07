@@ -9,6 +9,8 @@ public record ServiceStatus(
         String healthDetail,
         Long latencyMs,
         Map<String, Object> stats,
-        String statsError
+        String statsError,
+        String deployPath,
+        String gitUrl
 ) {
 }
