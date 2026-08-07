@@ -13,3 +13,7 @@ ops:
   deploy-root: ${OPS_DEPLOY_ROOT:/host/opt}
   docker-bin: ${OPS_DOCKER_BIN:docker}
   git-bin: ${OPS_GIT_BIN:git}
+  farma-admin-key: ${FARMA_ADMIN_KEY:}
+  pcelinjak-admin-key: ${PCELINJAK_ADMIN_KEY:}
+  cvmaker-admin-key: ${CVMAKER_ADMIN_KEY:}
+  notification-admin-key: ${NOTIFICATION_ADMIN_KEY:}

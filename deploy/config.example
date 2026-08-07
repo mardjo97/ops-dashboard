@@ -12,3 +12,9 @@ APP_PORT=8090
 
 OPS_ADMIN_USERNAME=admin
 OPS_ADMIN_PASSWORD=change-me
+
+# X-Admin-Key for /admin/stats (must match each app deploy config)
+# FARMA_ADMIN_KEY=
+# PCELINJAK_ADMIN_KEY=
+# CVMAKER_ADMIN_KEY=
+# NOTIFICATION_ADMIN_KEY=

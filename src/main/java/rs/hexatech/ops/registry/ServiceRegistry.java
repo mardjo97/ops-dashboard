@@ -92,13 +92,16 @@ public class ServiceRegistry {
                 if (parsed.services != null) {
                     services.addAll(parsed.services);
                 }
-                if (rewriteLegacyOptPaths()) {
+                boolean changed = rewriteLegacyOptPaths();
+                changed = applyAdminKeysFromEnv() || changed;
+                if (changed) {
                     persist();
                 }
                 Log.infof("Loaded %d services from %s", services.size(), file);
             } else {
                 services.clear();
                 services.addAll(defaultServices());
+                applyAdminKeysFromEnv();
                 persist();
                 Log.infof("Seeded default services to %s", file);
             }
@@ -132,6 +135,29 @@ public class ServiceRegistry {
             }
         }
         return changed;
+    }
+
+    /** Apply *_ADMIN_KEY env values onto matching services when set. */
+    private boolean applyAdminKeysFromEnv() {
+        boolean changed = false;
+        changed = applyAdminKey("farma", opsConfig.farmaAdminKey()) || changed;
+        changed = applyAdminKey("pcelinjak", opsConfig.pcelinjakAdminKey()) || changed;
+        changed = applyAdminKey("cvmaker", opsConfig.cvmakerAdminKey()) || changed;
+        changed = applyAdminKey("notification", opsConfig.notificationAdminKey()) || changed;
+        return changed;
+    }
+
+    private boolean applyAdminKey(String serviceId, String key) {
+        if (key == null || key.isBlank()) {
+            return false;
+        }
+        for (ManagedService s : services) {
+            if (serviceId.equals(s.id) && !key.equals(s.adminKey)) {
+                s.adminKey = key;
+                return true;
+            }
+        }
+        return false;
     }
 
     private List<ManagedService> defaultServices() {

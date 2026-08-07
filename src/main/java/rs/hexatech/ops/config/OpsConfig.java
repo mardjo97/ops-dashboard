@@ -25,6 +25,22 @@ public interface OpsConfig {
     @WithDefault("git")
     String gitBin();
 
+    @WithName("farma-admin-key")
+    @WithDefault("")
+    String farmaAdminKey();
+
+    @WithName("pcelinjak-admin-key")
+    @WithDefault("")
+    String pcelinjakAdminKey();
+
+    @WithName("cvmaker-admin-key")
+    @WithDefault("")
+    String cvmakerAdminKey();
+
+    @WithName("notification-admin-key")
+    @WithDefault("")
+    String notificationAdminKey();
+
     interface Admin {
         String username();
 
