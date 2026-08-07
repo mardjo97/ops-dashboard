@@ -7,6 +7,7 @@ param(
     [switch]$Pull,
     [switch]$Setup,
     [switch]$Down,
+    [switch]$Status,
     [ValidateSet("prod", "test")]
     [string]$Environment = "prod"
 )
@@ -162,6 +163,26 @@ if ($Down) {
     exit 0
 }
 
+if ($Status) {
+    Write-Host "Checking ops-dashboard status on server..." -ForegroundColor Yellow
+    $pathEsc = $path -replace "'", "'\\''"
+    Invoke-Remote @"
+set -e
+cd '$pathEsc'
+echo '=== compose ps ==='
+$composeCmd ps -a || true
+echo '=== docker ps ==='
+docker ps -a --filter name=ops-dashboard --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}' || true
+echo '=== listen 8090 ==='
+ss -tlnp | grep -E ':8090\b' || echo '(nothing on 8090)'
+echo '=== curl local ==='
+curl -sS -m 5 -o /dev/null -w 'HTTP %{http_code}\n' http://127.0.0.1:8090/q/health || echo 'curl failed'
+echo '=== logs (tail 80) ==='
+docker logs --tail 80 ops-dashboard-app-1 2>&1 || $composeCmd logs app --tail 80 || true
+"@
+    exit 0
+}
+
 $doGitPull = -not $SkipPull
 if ($doGitPull -and -not $Pull -and $config["SKIP_GIT_PULL"] -eq "1") {
     Write-Host "Skipping git pull (SKIP_GIT_PULL=1)." -ForegroundColor DarkYellow
@@ -200,6 +221,17 @@ $adminPass = $config["OPS_ADMIN_PASSWORD"]; if (-not $adminPass) { $adminPass = 
 
 $exportComposeEnv = "export APP_PORT='$(Esc $appPort)'; export OPS_ADMIN_USERNAME='$(Esc $adminUser)'; export OPS_ADMIN_PASSWORD='$(Esc $adminPass)'; "
 
+# Persist env for later restarts / compose without shell exports
+$envFileBody = @"
+APP_PORT=$appPort
+OPS_ADMIN_USERNAME=$adminUser
+OPS_ADMIN_PASSWORD=$adminPass
+"@
+$envFileBody = $envFileBody -replace "`r`n", "`n" -replace "`r", ""
+Write-Host "Writing .env on server..." -ForegroundColor DarkCyan
+$envB64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($envFileBody))
+Invoke-Remote "cd '$pathEscapedForRemote' && echo $envB64 | base64 -d > .env && chmod 600 .env"
+
 if ($Build) {
     Write-Host "Building and starting containers..." -ForegroundColor Yellow
     Invoke-Remote "cd '$pathEscapedForRemote' && $composeCmd rm -sf app 2>/dev/null; true"
@@ -210,6 +242,20 @@ if ($Build) {
     $retryCmd = "cd '$pathEscapedForRemote' && ${exportComposeEnv}for i in 1 2 3 4 5; do $composeCmd up -d && exit 0; echo `"Attempt `$i failed, retry in 45s...`"; sleep 45; done; exit 1"
     Invoke-Remote $retryCmd
 }
+
+Write-Host "Verifying health on server..." -ForegroundColor Yellow
+Invoke-Remote @"
+cd '$pathEscapedForRemote'
+$composeCmd ps -a || true
+sleep 3
+if curl -fsS -m 8 http://127.0.0.1:$appPort/q/health >/dev/null; then
+  echo 'Health OK on :$appPort'
+else
+  echo 'Health FAILED — recent logs:'
+  docker logs --tail 100 ops-dashboard-app-1 2>&1 || true
+  exit 1
+fi
+"@
 
 Write-Host "Deploy done. Ops UI: $deployBackendUrl" -ForegroundColor Green
 Write-Host "Login with OPS_ADMIN_USERNAME / OPS_ADMIN_PASSWORD from config.local" -ForegroundColor Green
