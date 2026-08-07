@@ -1,10 +1,19 @@
-# Build
+# syntax=docker/dockerfile:1.7
+# Lean remote build: BuildKit m2 cache + capped heap (avoids OOM on small VPS).
+
 FROM maven:3.9.9-eclipse-temurin-21 AS build
 WORKDIR /build
+
+# Cap Maven/JVM so Quarkus augment doesn't thrash a 2–4GB host
+ENV MAVEN_OPTS="-Xmx768m -XX:MaxMetaspaceSize=256m -XX:+UseSerialGC"
+
 COPY pom.xml .
-RUN mvn -B -q -DskipTests dependency:go-offline || true
+RUN --mount=type=cache,target=/root/.m2 \
+    mvn -B -DskipTests -DskipITs -Dquarkus.analytics.disabled=true dependency:go-offline || true
+
 COPY src ./src
-RUN mvn -B -DskipTests package
+RUN --mount=type=cache,target=/root/.m2 \
+    mvn -B -DskipTests -DskipITs -Dquarkus.analytics.disabled=true package
 
 # Runtime
 FROM eclipse-temurin:21-jre-jammy

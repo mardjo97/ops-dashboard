@@ -226,7 +226,9 @@ $notificationAdminKey = $config["NOTIFICATION_ADMIN_KEY"]
 $exportParts = @(
     "export APP_PORT='$(Esc $appPort)'",
     "export OPS_ADMIN_USERNAME='$(Esc $adminUser)'",
-    "export OPS_ADMIN_PASSWORD='$(Esc $adminPass)'"
+    "export OPS_ADMIN_PASSWORD='$(Esc $adminPass)'",
+    "export DOCKER_BUILDKIT=1",
+    "export COMPOSE_DOCKER_CLI_BUILD=1"
 )
 # Quarkus ConfigMapping reads OPS_*_ADMIN_KEY; skip blanks (SmallRye rejects "")
 if ($farmaAdminKey) { $exportParts += "export OPS_FARMA_ADMIN_KEY='$(Esc $farmaAdminKey)'" }
