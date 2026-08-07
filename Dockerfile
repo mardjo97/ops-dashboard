@@ -23,7 +23,7 @@ RUN apt-get update \
 
 ENV JAVA_OPTS_APPEND="-Dquarkus.http.host=0.0.0.0 -Djava.util.logging.manager=org.jboss.logmanager.LogManager"
 ENV OPS_DATA_DIR=/data
-ENV OPS_DEPLOY_ROOT=/opt
+ENV OPS_DEPLOY_ROOT=/host/opt
 ENV DOCKER_CONFIG=/tmp/docker-config
 
 COPY --from=build /build/target/quarkus-app/lib/ /app/lib/

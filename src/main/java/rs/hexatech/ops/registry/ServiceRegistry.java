@@ -92,6 +92,9 @@ public class ServiceRegistry {
                 if (parsed.services != null) {
                     services.addAll(parsed.services);
                 }
+                if (rewriteLegacyOptPaths()) {
+                    persist();
+                }
                 Log.infof("Loaded %d services from %s", services.size(), file);
             } else {
                 services.clear();
@@ -118,14 +121,28 @@ public class ServiceRegistry {
         return Path.of(opsConfig.dataDir()).toAbsolutePath().normalize().resolve("services.json");
     }
 
+    /** Host /opt is bind-mounted at deployRoot (/host/opt); rewrite old absolute /opt paths. */
+    private boolean rewriteLegacyOptPaths() {
+        String root = opsConfig.deployRoot();
+        boolean changed = false;
+        for (ManagedService s : services) {
+            if (s.deployPath != null && s.deployPath.startsWith("/opt/") && !s.deployPath.startsWith(root)) {
+                s.deployPath = root + s.deployPath.substring("/opt".length());
+                changed = true;
+            }
+        }
+        return changed;
+    }
+
     private List<ManagedService> defaultServices() {
+        String root = opsConfig.deployRoot();
         return List.of(
                 new ManagedService(
                         "farma",
                         "Farma",
                         "http://host.docker.internal:8081/q/health",
                         "http://host.docker.internal:8081/admin/stats",
-                        "/opt/farma",
+                        root + "/farma",
                         "farma",
                         "https://github.com/mardjo97/farma.git"
                 ),
@@ -134,7 +151,7 @@ public class ServiceRegistry {
                         "Pčelinjak",
                         "http://host.docker.internal:8082/q/health",
                         "http://host.docker.internal:8082/admin/stats",
-                        "/opt/pcelinjak",
+                        root + "/pcelinjak",
                         "pcelinjak",
                         "https://github.com/mardjo97/pcelinjak.git"
                 ),
@@ -143,7 +160,7 @@ public class ServiceRegistry {
                         "Notification Service",
                         "http://host.docker.internal:8087/q/health",
                         "http://host.docker.internal:8087/admin/stats",
-                        "/opt/notification-service",
+                        root + "/notification-service",
                         "notification-service",
                         "https://github.com/mardjo97/notification-service.git"
                 ),
@@ -152,7 +169,7 @@ public class ServiceRegistry {
                         "CV Maker",
                         "http://host.docker.internal:8086/q/health",
                         "http://host.docker.internal:8086/admin/stats",
-                        "/opt/cvmaker",
+                        root + "/cvmaker",
                         "cvmaker",
                         "https://github.com/mardjo97/cvmaker.git"
                 )

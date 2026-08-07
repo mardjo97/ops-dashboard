@@ -14,7 +14,7 @@ public interface OpsConfig {
     String dataDir();
 
     @WithName("deploy-root")
-    @WithDefault("/opt")
+    @WithDefault("/host/opt")
     String deployRoot();
 
     @WithName("docker-bin")

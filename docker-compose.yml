@@ -8,12 +8,13 @@ services:
       OPS_ADMIN_USERNAME: ${OPS_ADMIN_USERNAME:-admin}
       OPS_ADMIN_PASSWORD: ${OPS_ADMIN_PASSWORD:-change-me}
       OPS_DATA_DIR: /data
-      OPS_DEPLOY_ROOT: /opt
+      # Host /opt is mounted at /host/opt — do NOT mount over /opt (Temurin Java lives there)
+      OPS_DEPLOY_ROOT: /host/opt
       QUARKUS_HTTP_PORT: "8090"
     volumes:
       - ops_dashboard_data:/data
       - /var/run/docker.sock:/var/run/docker.sock
-      - /opt:/opt
+      - /opt:/host/opt
     extra_hosts:
       - "host.docker.internal:host-gateway"
     restart: unless-stopped

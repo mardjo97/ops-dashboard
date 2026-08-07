@@ -10,6 +10,6 @@ ops:
     password: ${OPS_ADMIN_PASSWORD:change-me}
     session-ttl-hours: 12
   data-dir: ${OPS_DATA_DIR:./data}
-  deploy-root: ${OPS_DEPLOY_ROOT:/opt}
+  deploy-root: ${OPS_DEPLOY_ROOT:/host/opt}
   docker-bin: ${OPS_DOCKER_BIN:docker}
   git-bin: ${OPS_GIT_BIN:git}
