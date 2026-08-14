@@ -12,9 +12,13 @@
         <h1>Hexatech Ops</h1>
         <p class="muted">{upCount}/{total} up · {username} · registry under {deployRoot}</p>
     </div>
-    <form method="post" action="/logout">
-        <button type="submit" class="secondary">Logout</button>
-    </form>
+    <nav class="nav">
+        <a href="/">Dashboard</a>
+        <a href="/feedback">Feedback</a>
+        <form method="post" action="/logout">
+            <button type="submit" class="secondary">Logout</button>
+        </form>
+    </nav>
 </header>
 
 {#if flash}
@@ -45,6 +49,7 @@
             <form method="post" action="/services/{s.id}/restart"><button type="submit" class="secondary">Restart</button></form>
             <form method="post" action="/services/{s.id}/deploy" onsubmit="return confirm('git pull + compose up --build for {s.id}?')"><button type="submit">Deploy</button></form>
             <form method="post" action="/services/{s.id}/delete" onsubmit="return confirm('Remove {s.id} from registry only?')"><button type="submit" class="danger">Remove</button></form>
+            <a class="link-btn" href="/feedback#{s.id}">Feedback</a>
         </div>
     </article>
     {/for}

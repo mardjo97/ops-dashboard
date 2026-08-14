@@ -103,6 +103,142 @@ public class ServiceMonitor {
         );
     }
 
+    public List<ServiceFeedback> collectFeedback() {
+        List<ServiceFeedback> result = new ArrayList<>();
+        for (ManagedService service : serviceRegistry.list()) {
+            result.add(fetchFeedback(service));
+        }
+        return result;
+    }
+
+    private ServiceFeedback fetchFeedback(ManagedService service) {
+        String url = feedbackUrl(service.statsUrl);
+        if (url == null) {
+            return new ServiceFeedback(service.id, service.name, false, "stats URL not configured", List.of());
+        }
+        try {
+            HttpRequest.Builder builder = HttpRequest.newBuilder()
+                    .uri(URI.create(url))
+                    .timeout(Duration.ofSeconds(8))
+                    .GET();
+            if (service.adminKey != null && !service.adminKey.isBlank()) {
+                builder.header("X-Admin-Key", service.adminKey);
+            }
+            HttpResponse<String> response = httpClient.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() == 404) {
+                return new ServiceFeedback(
+                        service.id,
+                        service.name,
+                        false,
+                        "no GET /admin/feedback yet",
+                        List.of()
+                );
+            }
+            if (response.statusCode() < 200 || response.statusCode() >= 300) {
+                return new ServiceFeedback(
+                        service.id,
+                        service.name,
+                        false,
+                        "HTTP " + response.statusCode(),
+                        List.of()
+                );
+            }
+            return new ServiceFeedback(service.id, service.name, true, null, parseItems(response.body()));
+        } catch (Exception e) {
+            return new ServiceFeedback(
+                    service.id,
+                    service.name,
+                    false,
+                    e.getClass().getSimpleName() + ": " + safeMsg(e),
+                    List.of()
+            );
+        }
+    }
+
+    static String feedbackUrl(String statsUrl) {
+        if (statsUrl == null || statsUrl.isBlank()) {
+            return null;
+        }
+        String trimmed = statsUrl.trim();
+        if (trimmed.endsWith("/admin/stats")) {
+            return trimmed.substring(0, trimmed.length() - "/admin/stats".length()) + "/admin/feedback";
+        }
+        if (trimmed.endsWith("/admin/stats/")) {
+            return trimmed.substring(0, trimmed.length() - "/admin/stats/".length()) + "/admin/feedback";
+        }
+        return null;
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<FeedbackItem> parseItems(String body) {
+        try {
+            Object parsed = objectMapper.readValue(body, Object.class);
+            List<Map<String, Object>> raw;
+            if (parsed instanceof List<?> list) {
+                raw = (List<Map<String, Object>>) list;
+            } else if (parsed instanceof Map<?, ?> map) {
+                Object items = map.get("items");
+                if (!(items instanceof List<?>)) {
+                    return List.of();
+                }
+                raw = (List<Map<String, Object>>) items;
+            } else {
+                return List.of();
+            }
+            List<FeedbackItem> out = new ArrayList<>();
+            for (Map<String, Object> row : raw) {
+                if (row == null) {
+                    continue;
+                }
+                String extra = joinExtra(str(row.get("appVersion")), str(row.get("locale")));
+                out.add(new FeedbackItem(
+                        row.get("id"),
+                        firstStr(row, "createdAt", "dateCreated"),
+                        firstStr(row, "email"),
+                        firstStr(row, "type", "tip"),
+                        firstStr(row, "title", "naslov"),
+                        firstStr(row, "message", "opis"),
+                        extra
+                ));
+            }
+            return out;
+        } catch (Exception e) {
+            return List.of();
+        }
+    }
+
+    private static String firstStr(Map<String, Object> row, String... keys) {
+        for (String key : keys) {
+            String value = str(row.get(key));
+            if (value != null) {
+                return value;
+            }
+        }
+        return null;
+    }
+
+    private static String str(Object value) {
+        if (value == null) {
+            return null;
+        }
+        String s = String.valueOf(value).trim();
+        return s.isEmpty() || "null".equals(s) ? null : s;
+    }
+
+    private static String joinExtra(String... parts) {
+        StringBuilder sb = new StringBuilder();
+        for (String part : parts) {
+            if (part == null || part.isBlank()) {
+                continue;
+            }
+            if (sb.length() > 0) {
+                sb.append(" · ");
+            }
+            sb.append(part);
+        }
+        return sb.isEmpty() ? null : sb.toString();
+    }
+
     private String summarizeHealth(String body, int status) {
         if (body == null || body.isBlank()) {
             return "HTTP " + status;

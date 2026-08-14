@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Ops Feedback</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header class="top">
+    <div>
+        <h1>Feedback</h1>
+        <p class="muted">{totalItems} messages · {username} · last 100 per app</p>
+    </div>
+    <nav class="nav">
+        <a href="/">Dashboard</a>
+        <a href="/feedback">Feedback</a>
+        <form method="post" action="/logout">
+            <button type="submit" class="secondary">Logout</button>
+        </form>
+    </nav>
+</header>
+
+{#for g in groups}
+<section class="card inbox" id="{g.id}">
+    <div class="row">
+        <h2>{g.name}</h2>
+        <span class="badge">{g.size}</span>
+    </div>
+    {#if g.error}
+    <p class="warn">{g.error}</p>
+    {#else if g.size == 0}
+    <p class="muted">No feedback yet.</p>
+    {/if}
+    {#for item in g.items}
+    <article class="fb">
+        <p class="fb-meta">
+            {#if item.createdAt}<time>{item.createdAt}</time>{/if}
+            {#if item.email}<span>{item.email}</span>{/if}
+            {#if item.type}<span class="pill">{item.type}</span>{/if}
+            {#if item.extra}<span class="muted">{item.extra}</span>{/if}
+        </p>
+        {#if item.title}<h3>{item.title}</h3>{/if}
+        {#if item.message}<p class="fb-body">{item.message}</p>{/if}
+    </article>
+    {/for}
+</section>
+{/for}
+
+<p class="muted footnote">CV Maker and local apps send mail to hexatech.rs@gmail.com — they have no in-app inbox.</p>
+</body>
+</html>

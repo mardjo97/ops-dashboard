@@ -17,6 +17,7 @@ import jakarta.ws.rs.core.Response;
 import rs.hexatech.ops.actions.DockerActionService;
 import rs.hexatech.ops.auth.SessionStore;
 import rs.hexatech.ops.config.OpsConfig;
+import rs.hexatech.ops.monitor.ServiceFeedback;
 import rs.hexatech.ops.monitor.ServiceMonitor;
 import rs.hexatech.ops.monitor.ServiceStatus;
 import rs.hexatech.ops.registry.ManagedService;
@@ -64,6 +65,12 @@ public class DashboardResource {
                 boolean flashOk,
                 String deployRoot
         );
+
+        public static native TemplateInstance feedback(
+                String username,
+                List<ServiceFeedback> groups,
+                int totalItems
+        );
     }
 
     @GET
@@ -89,6 +96,19 @@ public class DashboardResource {
                 flashOk,
                 opsConfig.deployRoot()
         )).build();
+    }
+
+    @GET
+    @Path("/feedback")
+    @Produces(MediaType.TEXT_HTML)
+    public Response feedback(@CookieParam(SessionStore.COOKIE_NAME) String sessionId) {
+        Optional<SessionStore.Session> session = sessionStore.getValid(sessionId);
+        if (session.isEmpty()) {
+            return Response.seeOther(URI.create("/login")).build();
+        }
+        List<ServiceFeedback> groups = serviceMonitor.collectFeedback();
+        int totalItems = groups.stream().mapToInt(ServiceFeedback::size).sum();
+        return Response.ok(Templates.feedback(session.get().username(), groups, totalItems)).build();
     }
 
     @GET
