@@ -259,14 +259,31 @@ $buildCpus = $config["BUILD_CPUS"]; if (-not $buildCpus) { $buildCpus = "1.0" }
 if ($Build) {
     Write-Host "Building (capped: memory=$buildMemory cpus=$buildCpus) then starting..." -ForegroundColor Yellow
     Invoke-Remote "cd '$pathEscapedForRemote' && $composeCmd rm -sf app 2>/dev/null; true"
-    # Build with cgroup limits so the shared VPS keeps SSH/other apps responsive, then up without rebuild.
+    # buildx ignores/rejects --cpus/--memory; cap the whole build via systemd-run cgroup when available.
     $buildCmd = @"
 cd '$pathEscapedForRemote'
 ${exportComposeEnv}export DOCKER_BUILDKIT=1
 export COMPOSE_DOCKER_CLI_BUILD=1
 export COMPOSE_PARALLEL_LIMIT=1
+build_image() {
+  if command -v systemd-run >/dev/null 2>&1; then
+    # CPUQuota: 1.0 CPU => 100%; MemoryMax accepts 1536M style
+    mem="`$1"
+    cpus="`$2"
+    quota=`$(awk -v c="`$cpus" 'BEGIN{printf "%d", c*100}')
+    mem_norm=`$(echo "`$mem" | sed -E 's/([0-9]+)m$/\1M/; s/([0-9]+)g$/\1G/')
+    echo "Using systemd-run scope CPUQuota=`${quota}% MemoryMax=`$mem_norm"
+    systemd-run --quiet --collect --scope \
+      -p "CPUQuota=`${quota}%" \
+      -p "MemoryMax=`$mem_norm" \
+      docker build -t ops-dashboard:latest .
+  else
+    echo "systemd-run not found; building without host cgroup cap (Maven still capped in Dockerfile)"
+    docker build -t ops-dashboard:latest .
+  fi
+}
 for i in 1 2 3 4 5; do
-  if docker build --memory='$buildMemory' --cpus='$buildCpus' -t ops-dashboard:latest . \
+  if build_image '$buildMemory' '$buildCpus' \
     && $composeCmd up -d --no-build; then
     exit 0
   fi
