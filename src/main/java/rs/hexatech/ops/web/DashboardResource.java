@@ -19,7 +19,9 @@ import rs.hexatech.ops.auth.SessionStore;
 import rs.hexatech.ops.config.OpsConfig;
 import rs.hexatech.ops.monitor.ServiceFeedback;
 import rs.hexatech.ops.monitor.ServiceMonitor;
+import rs.hexatech.ops.monitor.ServiceRecent;
 import rs.hexatech.ops.monitor.ServiceStatus;
+import rs.hexatech.ops.monitor.WatchdogLogService;
 import rs.hexatech.ops.registry.ManagedService;
 import rs.hexatech.ops.registry.ServiceRegistry;
 
@@ -36,6 +38,7 @@ public class DashboardResource {
     private final ServiceMonitor serviceMonitor;
     private final ServiceRegistry serviceRegistry;
     private final DockerActionService dockerActionService;
+    private final WatchdogLogService watchdogLogService;
     private final OpsConfig opsConfig;
 
     public DashboardResource(
@@ -43,12 +46,14 @@ public class DashboardResource {
             ServiceMonitor serviceMonitor,
             ServiceRegistry serviceRegistry,
             DockerActionService dockerActionService,
+            WatchdogLogService watchdogLogService,
             OpsConfig opsConfig
     ) {
         this.sessionStore = sessionStore;
         this.serviceMonitor = serviceMonitor;
         this.serviceRegistry = serviceRegistry;
         this.dockerActionService = dockerActionService;
+        this.watchdogLogService = watchdogLogService;
         this.opsConfig = opsConfig;
     }
 
@@ -70,6 +75,17 @@ public class DashboardResource {
                 String username,
                 List<ServiceFeedback> groups,
                 int totalItems
+        );
+
+        public static native TemplateInstance recent(
+                String username,
+                List<ServiceRecent> groups,
+                int totalItems
+        );
+
+        public static native TemplateInstance watchdog(
+                String username,
+                WatchdogLogService.WatchdogLogView log
         );
     }
 
@@ -109,6 +125,34 @@ public class DashboardResource {
         List<ServiceFeedback> groups = serviceMonitor.collectFeedback();
         int totalItems = groups.stream().mapToInt(ServiceFeedback::size).sum();
         return Response.ok(Templates.feedback(session.get().username(), groups, totalItems)).build();
+    }
+
+    @GET
+    @Path("/recent")
+    @Produces(MediaType.TEXT_HTML)
+    public Response recent(@CookieParam(SessionStore.COOKIE_NAME) String sessionId) {
+        Optional<SessionStore.Session> session = sessionStore.getValid(sessionId);
+        if (session.isEmpty()) {
+            return Response.seeOther(URI.create("/login")).build();
+        }
+        List<ServiceRecent> groups = serviceMonitor.collectRecent();
+        int totalItems = groups.stream().mapToInt(ServiceRecent::size).sum();
+        return Response.ok(Templates.recent(session.get().username(), groups, totalItems)).build();
+    }
+
+    @GET
+    @Path("/watchdog")
+    @Produces(MediaType.TEXT_HTML)
+    public Response watchdog(
+            @CookieParam(SessionStore.COOKIE_NAME) String sessionId,
+            @QueryParam("lines") Integer lines
+    ) {
+        Optional<SessionStore.Session> session = sessionStore.getValid(sessionId);
+        if (session.isEmpty()) {
+            return Response.seeOther(URI.create("/login")).build();
+        }
+        int n = lines == null ? 150 : lines;
+        return Response.ok(Templates.watchdog(session.get().username(), watchdogLogService.readTail(n))).build();
     }
 
     @GET

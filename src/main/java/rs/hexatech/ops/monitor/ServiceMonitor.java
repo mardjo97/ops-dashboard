@@ -111,6 +111,120 @@ public class ServiceMonitor {
         return result;
     }
 
+    public List<ServiceRecent> collectRecent() {
+        List<ServiceRecent> result = new ArrayList<>();
+        for (ManagedService service : serviceRegistry.list()) {
+            result.add(fetchRecent(service));
+        }
+        return result;
+    }
+
+    private ServiceRecent fetchRecent(ManagedService service) {
+        String url = siblingAdminUrl(service.statsUrl, "/admin/recent");
+        if (url == null) {
+            return new ServiceRecent(service.id, service.name, false, "stats URL not configured", null, List.of());
+        }
+        try {
+            HttpRequest.Builder builder = HttpRequest.newBuilder()
+                    .uri(URI.create(url))
+                    .timeout(Duration.ofSeconds(8))
+                    .GET();
+            if (service.adminKey != null && !service.adminKey.isBlank()) {
+                builder.header("X-Admin-Key", service.adminKey);
+            }
+            HttpResponse<String> response = httpClient.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() == 404) {
+                return new ServiceRecent(
+                        service.id,
+                        service.name,
+                        false,
+                        "no GET /admin/recent yet",
+                        null,
+                        List.of()
+                );
+            }
+            if (response.statusCode() < 200 || response.statusCode() >= 300) {
+                return new ServiceRecent(
+                        service.id,
+                        service.name,
+                        false,
+                        "HTTP " + response.statusCode(),
+                        null,
+                        List.of()
+                );
+            }
+            return parseRecent(service.id, service.name, response.body());
+        } catch (Exception e) {
+            return new ServiceRecent(
+                    service.id,
+                    service.name,
+                    false,
+                    e.getClass().getSimpleName() + ": " + safeMsg(e),
+                    null,
+                    List.of()
+            );
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private ServiceRecent parseRecent(String id, String name, String body) {
+        try {
+            Object parsed = objectMapper.readValue(body, Object.class);
+            if (!(parsed instanceof Map<?, ?> map)) {
+                return new ServiceRecent(id, name, false, "unexpected recent payload", null, List.of());
+            }
+            Map<String, Object> root = (Map<String, Object>) map;
+            String generatedAt = str(root.get("generatedAt"));
+            List<RecentGroup> groups = new ArrayList<>();
+            for (Map.Entry<String, Object> entry : root.entrySet()) {
+                if ("generatedAt".equals(entry.getKey())) {
+                    continue;
+                }
+                if (!(entry.getValue() instanceof List<?> list)) {
+                    continue;
+                }
+                List<RecentItem> items = new ArrayList<>();
+                for (Object rowObj : list) {
+                    if (!(rowObj instanceof Map<?, ?> rowMap)) {
+                        continue;
+                    }
+                    Map<String, Object> row = (Map<String, Object>) rowMap;
+                    items.add(new RecentItem(
+                            row.get("id"),
+                            firstStr(row, "createdAt", "dateCreated"),
+                            firstStr(row, "label", "title", "name", "email"),
+                            firstStr(row, "detail", "extra")
+                    ));
+                }
+                groups.add(new RecentGroup(entry.getKey(), prettyLabel(entry.getKey()), items));
+            }
+            return new ServiceRecent(id, name, true, null, generatedAt, groups);
+        } catch (Exception e) {
+            return new ServiceRecent(id, name, false, e.getClass().getSimpleName() + ": " + safeMsg(e), null, List.of());
+        }
+    }
+
+    private static String prettyLabel(String key) {
+        if (key == null || key.isBlank()) {
+            return "Items";
+        }
+        return Character.toUpperCase(key.charAt(0)) + key.substring(1);
+    }
+
+    static String siblingAdminUrl(String statsUrl, String adminPath) {
+        if (statsUrl == null || statsUrl.isBlank()) {
+            return null;
+        }
+        String trimmed = statsUrl.trim();
+        if (trimmed.endsWith("/admin/stats")) {
+            return trimmed.substring(0, trimmed.length() - "/admin/stats".length()) + adminPath;
+        }
+        if (trimmed.endsWith("/admin/stats/")) {
+            return trimmed.substring(0, trimmed.length() - "/admin/stats/".length()) + adminPath;
+        }
+        return null;
+    }
+
     private ServiceFeedback fetchFeedback(ManagedService service) {
         String url = feedbackUrl(service.statsUrl);
         if (url == null) {
@@ -156,17 +270,7 @@ public class ServiceMonitor {
     }
 
     static String feedbackUrl(String statsUrl) {
-        if (statsUrl == null || statsUrl.isBlank()) {
-            return null;
-        }
-        String trimmed = statsUrl.trim();
-        if (trimmed.endsWith("/admin/stats")) {
-            return trimmed.substring(0, trimmed.length() - "/admin/stats".length()) + "/admin/feedback";
-        }
-        if (trimmed.endsWith("/admin/stats/")) {
-            return trimmed.substring(0, trimmed.length() - "/admin/stats/".length()) + "/admin/feedback";
-        }
-        return null;
+        return siblingAdminUrl(statsUrl, "/admin/feedback");
     }
 
     @SuppressWarnings("unchecked")

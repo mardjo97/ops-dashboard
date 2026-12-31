@@ -202,3 +202,44 @@ code { color: #c9dff7; }
   letter-spacing: 0.03em;
 }
 .footnote { padding: 0 2rem 2rem; }
+.section-title {
+  margin: 1rem 0 0.5rem;
+  font-size: 0.98rem;
+}
+.table-wrap {
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  margin: 0.4rem 0 0.8rem;
+}
+table.data {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+table.data th,
+table.data td {
+  text-align: left;
+  padding: 0.45rem 0.65rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+table.data th {
+  color: var(--muted);
+  font-weight: 600;
+  background: color-mix(in srgb, var(--card) 80%, black);
+}
+table.data tr:last-child td { border-bottom: 0; }
+pre.log {
+  margin: 0.75rem 0 0;
+  padding: 0.9rem 1rem;
+  border-radius: 10px;
+  background: #0b1015;
+  border: 1px solid var(--border);
+  overflow: auto;
+  max-height: 70vh;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 0.8rem;
+  line-height: 1.4;
+}

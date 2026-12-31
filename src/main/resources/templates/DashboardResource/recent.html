@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Ops Recent</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header class="top">
+    <div>
+        <h1>Recent</h1>
+        <p class="muted">{totalItems} items · {username} · last 50 per entity (from each /admin/recent)</p>
+    </div>
+    <nav class="nav">
+        <a href="/">Dashboard</a>
+        <a href="/recent">Recent</a>
+        <a href="/feedback">Feedback</a>
+        <a href="/watchdog">Watchdog</a>
+        <form method="post" action="/logout">
+            <button type="submit" class="secondary">Logout</button>
+        </form>
+    </nav>
+</header>
+
+{#for g in groups}
+<section class="card inbox" id="{g.id}">
+    <div class="row">
+        <h2>{g.name}</h2>
+        <span class="badge">{g.size}</span>
+    </div>
+    {#if g.error}
+    <p class="warn">{g.error}</p>
+    {#else if g.size == 0}
+    <p class="muted">No recent entities.</p>
+    {#else}
+    {#if g.generatedAt}<p class="muted tiny">Generated {g.generatedAt}</p>{/if}
+    {#for group in g.groups}
+    <h3 class="section-title">{group.label} <span class="muted">({group.size})</span></h3>
+    {#if group.size == 0}
+    <p class="muted">Empty.</p>
+    {#else}
+    <div class="table-wrap">
+        <table class="data">
+            <thead>
+            <tr>
+                <th>When</th>
+                <th>Label</th>
+                <th>Detail</th>
+                <th>Id</th>
+            </tr>
+            </thead>
+            <tbody>
+            {#for item in group.items}
+            <tr>
+                <td>{#if item.createdAt}<time>{item.createdAt}</time>{#else}—{/if}</td>
+                <td>{#if item.label}{item.label}{#else}—{/if}</td>
+                <td class="muted">{#if item.detail}{item.detail}{/if}</td>
+                <td class="muted tiny">{item.id}</td>
+            </tr>
+            {/for}
+            </tbody>
+        </table>
+    </div>
+    {/if}
+    {/for}
+    {/if}
+</section>
+{/for}
+</body>
+</html>

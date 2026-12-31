@@ -13,5 +13,6 @@ ops:
   deploy-root: ${OPS_DEPLOY_ROOT:/host/opt}
   docker-bin: ${OPS_DOCKER_BIN:docker}
   git-bin: ${OPS_GIT_BIN:git}
+  watchdog-log-path: ${OPS_WATCHDOG_LOG_PATH:/host/var/log/hexatech-watchdog.log}
   # Optional admin keys via env (omit when empty — SmallRye rejects ""):
   # OPS_FARMA_ADMIN_KEY, OPS_PCELINJAK_ADMIN_KEY, OPS_CVMAKER_ADMIN_KEY, OPS_NOTIFICATION_ADMIN_KEY

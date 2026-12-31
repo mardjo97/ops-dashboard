@@ -17,6 +17,8 @@ services:
       - ops_dashboard_data:/data
       - /var/run/docker.sock:/var/run/docker.sock
       - /opt:/host/opt
+      # Host watchdog log (install under /opt/hexatech-watchdog)
+      - /var/log/hexatech-watchdog.log:/host/var/log/hexatech-watchdog.log:ro
     extra_hosts:
       - "host.docker.internal:host-gateway"
     restart: unless-stopped

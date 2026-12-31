@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Ops Watchdog</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header class="top">
+    <div>
+        <h1>Watchdog</h1>
+        <p class="muted">{username} · {log.path} · last {log.size} lines</p>
+    </div>
+    <nav class="nav">
+        <a href="/">Dashboard</a>
+        <a href="/recent">Recent</a>
+        <a href="/feedback">Feedback</a>
+        <a href="/watchdog">Watchdog</a>
+        <form method="post" action="/logout">
+            <button type="submit" class="secondary">Logout</button>
+        </form>
+    </nav>
+</header>
+
+<section class="card inbox">
+    <div class="row">
+        <h2>hexatech-watchdog.log</h2>
+        <a class="link-btn" href="/watchdog?lines=300">Refresh</a>
+    </div>
+    {#if log.error}
+    <p class="warn">{log.error}</p>
+    {#else if log.size == 0}
+    <p class="muted">Log is empty.</p>
+    {#else}
+    <pre class="log">{log.text}</pre>
+    {/if}
+</section>
+</body>
+</html>

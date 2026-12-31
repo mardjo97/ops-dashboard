@@ -14,7 +14,9 @@
     </div>
     <nav class="nav">
         <a href="/">Dashboard</a>
+        <a href="/recent">Recent</a>
         <a href="/feedback">Feedback</a>
+        <a href="/watchdog">Watchdog</a>
         <form method="post" action="/logout">
             <button type="submit" class="secondary">Logout</button>
         </form>
@@ -49,6 +51,7 @@
             <form method="post" action="/services/{s.id}/restart"><button type="submit" class="secondary">Restart</button></form>
             <form method="post" action="/services/{s.id}/deploy" onsubmit="return confirm('git pull + compose up --build for {s.id}?')"><button type="submit">Deploy</button></form>
             <form method="post" action="/services/{s.id}/delete" onsubmit="return confirm('Remove {s.id} from registry only?')"><button type="submit" class="danger">Remove</button></form>
+            <a class="link-btn" href="/recent#{s.id}">Recent</a>
             <a class="link-btn" href="/feedback#{s.id}">Feedback</a>
         </div>
     </article>

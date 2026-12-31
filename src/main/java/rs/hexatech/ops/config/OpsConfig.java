@@ -27,6 +27,11 @@ public interface OpsConfig {
     @WithDefault("git")
     String gitBin();
 
+    /** Host watchdog log inside the container (compose should mount the host file here). */
+    @WithName("watchdog-log-path")
+    @WithDefault("/host/var/log/hexatech-watchdog.log")
+    String watchdogLogPath();
+
     /** Optional: empty/unset is fine (SmallRye rejects "" for plain String). */
     @WithName("farma-admin-key")
     Optional<String> farmaAdminKey();
