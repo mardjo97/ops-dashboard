@@ -4,16 +4,16 @@
 FROM maven:3.9.9-eclipse-temurin-21 AS build
 WORKDIR /build
 
-# Cap Maven/JVM so Quarkus augment doesn't thrash a 2–4GB host
-ENV MAVEN_OPTS="-Xmx768m -XX:MaxMetaspaceSize=256m -XX:+UseSerialGC"
+# Cap Maven/JVM so Quarkus augment doesn't thrash a small VPS (CPX11 ~2 vCPU)
+ENV MAVEN_OPTS="-Xmx512m -XX:MaxMetaspaceSize=192m -XX:+UseSerialGC"
 
 COPY pom.xml .
 RUN --mount=type=cache,target=/root/.m2 \
-    mvn -B -DskipTests -DskipITs -Dquarkus.analytics.disabled=true dependency:go-offline || true
+    mvn -B -T 1 -DskipTests -DskipITs -Dquarkus.analytics.disabled=true dependency:go-offline || true
 
 COPY src ./src
 RUN --mount=type=cache,target=/root/.m2 \
-    mvn -B -DskipTests -DskipITs -Dquarkus.analytics.disabled=true package
+    mvn -B -T 1 -DskipTests -DskipITs -Dquarkus.analytics.disabled=true package
 
 # Runtime
 FROM eclipse-temurin:21-jre-jammy

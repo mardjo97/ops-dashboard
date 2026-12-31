@@ -253,11 +253,29 @@ Write-Host "Writing .env on server..." -ForegroundColor DarkCyan
 $envB64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($envFileBody))
 Invoke-Remote "cd '$pathEscapedForRemote' && echo $envB64 | base64 -d > .env && chmod 600 .env"
 
+$buildMemory = $config["BUILD_MEMORY"]; if (-not $buildMemory) { $buildMemory = "1536m" }
+$buildCpus = $config["BUILD_CPUS"]; if (-not $buildCpus) { $buildCpus = "1.0" }
+
 if ($Build) {
-    Write-Host "Building and starting containers..." -ForegroundColor Yellow
+    Write-Host "Building (capped: memory=$buildMemory cpus=$buildCpus) then starting..." -ForegroundColor Yellow
     Invoke-Remote "cd '$pathEscapedForRemote' && $composeCmd rm -sf app 2>/dev/null; true"
-    $retryCmd = "cd '$pathEscapedForRemote' && ${exportComposeEnv}for i in 1 2 3 4 5; do $composeCmd up -d --build && exit 0; echo `"Attempt `$i failed, retry in 45s...`"; sleep 45; done; exit 1"
-    Invoke-Remote $retryCmd
+    # Build with cgroup limits so the shared VPS keeps SSH/other apps responsive, then up without rebuild.
+    $buildCmd = @"
+cd '$pathEscapedForRemote'
+${exportComposeEnv}export DOCKER_BUILDKIT=1
+export COMPOSE_DOCKER_CLI_BUILD=1
+export COMPOSE_PARALLEL_LIMIT=1
+for i in 1 2 3 4 5; do
+  if docker build --memory='$buildMemory' --cpus='$buildCpus' -t ops-dashboard:latest . \
+    && $composeCmd up -d --no-build; then
+    exit 0
+  fi
+  echo "Attempt `$i failed, retry in 45s..."
+  sleep 45
+done
+exit 1
+"@
+    Invoke-RemoteScript $buildCmd
 } else {
     Write-Host "Starting containers (no rebuild)..." -ForegroundColor Yellow
     $retryCmd = "cd '$pathEscapedForRemote' && ${exportComposeEnv}for i in 1 2 3 4 5; do $composeCmd up -d && exit 0; echo `"Attempt `$i failed, retry in 45s...`"; sleep 45; done; exit 1"
