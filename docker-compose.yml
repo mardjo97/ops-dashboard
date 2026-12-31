@@ -11,6 +11,8 @@ services:
       # Host /opt is mounted at /host/opt — do NOT mount over /opt (Temurin Java lives there)
       OPS_DEPLOY_ROOT: /host/opt
       QUARKUS_HTTP_PORT: "8090"
+      # Non-interactive git@ pulls from UI Deploy (host keys mounted below)
+      GIT_SSH_COMMAND: "ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new"
     env_file:
       - .env
     volumes:
@@ -19,6 +21,8 @@ services:
       - /opt:/host/opt
       # Host watchdog log (install under /opt/hexatech-watchdog)
       - /var/log/hexatech-watchdog.log:/host/var/log/hexatech-watchdog.log:ro
+      # Host SSH keys so UI Deploy can `git pull` for git@github.com remotes
+      - /root/.ssh:/root/.ssh:ro
     extra_hosts:
       - "host.docker.internal:host-gateway"
     restart: unless-stopped

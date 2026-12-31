@@ -43,7 +43,9 @@ UI: http://SERVER:8090
 
 Compose mounts:
 - `/var/run/docker.sock` — control host Docker
-- `/opt` — git + compose project dirs
+- `/opt` → `/host/opt` — git + compose project dirs
+- `/root/.ssh` (ro) — so **Deploy** in the UI can `git pull` `git@…` remotes (needs `openssh-client` in the image)
+- `/var/log/hexatech-watchdog.log` — Watchdog page
 - `/data` — persistent `services.json`
 
 ## Local run
