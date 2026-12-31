@@ -89,6 +89,10 @@ function Escape-BashSingleQuotedValue {
 
 function Esc([string]$v) { return ($v -replace "'", "'\\''") }
 
+. (Join-Path $scriptDir "BuildCap.ps1")
+$buildCap = Get-BuildCapDefaults $config
+$buildCapBash = Get-BuildCapBash -Memory $buildCap.Memory -Cpus $buildCap.Cpus
+
 Write-Host "Deploy target: $sshTarget ($path)" -ForegroundColor Cyan
 Write-Host "Environment: $Environment | Config: $configPath | Compose project: $composeProjectName" -ForegroundColor DarkCyan
 
@@ -253,37 +257,20 @@ Write-Host "Writing .env on server..." -ForegroundColor DarkCyan
 $envB64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($envFileBody))
 Invoke-Remote "cd '$pathEscapedForRemote' && echo $envB64 | base64 -d > .env && chmod 600 .env"
 
-$buildMemory = $config["BUILD_MEMORY"]; if (-not $buildMemory) { $buildMemory = "1536m" }
-$buildCpus = $config["BUILD_CPUS"]; if (-not $buildCpus) { $buildCpus = "1.0" }
-
 if ($Build) {
-    Write-Host "Building (capped: memory=$buildMemory cpus=$buildCpus) then starting..." -ForegroundColor Yellow
+    Write-Host "Building (capped: memory=$($buildCap.Memory) cpus=$($buildCap.Cpus)) then starting..." -ForegroundColor Yellow
     Invoke-Remote "cd '$pathEscapedForRemote' && $composeCmd rm -sf app 2>/dev/null; true"
     # buildx ignores/rejects --cpus/--memory; cap the whole build via systemd-run cgroup when available.
     $buildCmd = @"
+set -e
 cd '$pathEscapedForRemote'
-${exportComposeEnv}export DOCKER_BUILDKIT=1
+${exportComposeEnv}
+$buildCapBash
+export DOCKER_BUILDKIT=1
 export COMPOSE_DOCKER_CLI_BUILD=1
 export COMPOSE_PARALLEL_LIMIT=1
-build_image() {
-  if command -v systemd-run >/dev/null 2>&1; then
-    # CPUQuota: 1.0 CPU => 100%; MemoryMax accepts 1536M style
-    mem="`$1"
-    cpus="`$2"
-    quota=`$(awk -v c="`$cpus" 'BEGIN{printf "%d", c*100}')
-    mem_norm=`$(echo "`$mem" | sed -E 's/([0-9]+)m$/\1M/; s/([0-9]+)g$/\1G/')
-    echo "Using systemd-run scope CPUQuota=`${quota}% MemoryMax=`$mem_norm"
-    systemd-run --quiet --collect --scope \
-      -p "CPUQuota=`${quota}%" \
-      -p "MemoryMax=`$mem_norm" \
-      docker build -t ops-dashboard:latest .
-  else
-    echo "systemd-run not found; building without host cgroup cap (Maven still capped in Dockerfile)"
-    docker build -t ops-dashboard:latest .
-  fi
-}
 for i in 1 2 3 4 5; do
-  if build_image '$buildMemory' '$buildCpus' \
+  if run_capped_cmd "docker build -t ops-dashboard:latest ." \
     && $composeCmd up -d --no-build; then
     exit 0
   fi
