@@ -144,6 +144,7 @@ public class ServiceRegistry {
         changed = applyAdminKey("pcelinjak", opsConfig.pcelinjakAdminKey()) || changed;
         changed = applyAdminKey("cvmaker", opsConfig.cvmakerAdminKey()) || changed;
         changed = applyAdminKey("notification", opsConfig.notificationAdminKey()) || changed;
+        changed = applyAdminKey("teren", opsConfig.terenAdminKey()) || changed;
         return changed;
     }
 
@@ -199,6 +200,15 @@ public class ServiceRegistry {
                         root + "/cvmaker",
                         "cvmaker",
                         "https://github.com/mardjo97/cvmaker.git"
+                ),
+                new ManagedService(
+                        "teren",
+                        "Teren",
+                        "http://host.docker.internal:8091/q/health",
+                        "http://host.docker.internal:8091/admin/stats",
+                        root + "/teren",
+                        "teren",
+                        "https://github.com/mardjo97/teren.git"
                 )
         );
     }

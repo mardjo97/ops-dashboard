@@ -1,6 +1,6 @@
 # Hexatech Ops Dashboard
 
-Quarkus admin panel for Farma, Pčelinjak, Notification Service, CV Maker (+ custom repos).
+Quarkus admin panel for Farma, Pčelinjak, Notification Service, CV Maker, Teren (+ custom repos).
 
 ## Features
 

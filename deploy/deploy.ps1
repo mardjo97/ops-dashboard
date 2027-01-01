@@ -226,6 +226,7 @@ $farmaAdminKey = $config["FARMA_ADMIN_KEY"]
 $pcelinjakAdminKey = $config["PCELINJAK_ADMIN_KEY"]
 $cvmakerAdminKey = $config["CVMAKER_ADMIN_KEY"]
 $notificationAdminKey = $config["NOTIFICATION_ADMIN_KEY"]
+$terenAdminKey = $config["TEREN_ADMIN_KEY"]
 
 $exportParts = @(
     "export APP_PORT='$(Esc $appPort)'",
@@ -239,6 +240,7 @@ if ($farmaAdminKey) { $exportParts += "export OPS_FARMA_ADMIN_KEY='$(Esc $farmaA
 if ($pcelinjakAdminKey) { $exportParts += "export OPS_PCELINJAK_ADMIN_KEY='$(Esc $pcelinjakAdminKey)'" }
 if ($cvmakerAdminKey) { $exportParts += "export OPS_CVMAKER_ADMIN_KEY='$(Esc $cvmakerAdminKey)'" }
 if ($notificationAdminKey) { $exportParts += "export OPS_NOTIFICATION_ADMIN_KEY='$(Esc $notificationAdminKey)'" }
+if ($terenAdminKey) { $exportParts += "export OPS_TEREN_ADMIN_KEY='$(Esc $terenAdminKey)'" }
 $exportComposeEnv = ($exportParts -join "; ") + "; "
 
 # Persist env for later restarts / compose without shell exports (omit blank admin keys)
@@ -251,6 +253,7 @@ if ($farmaAdminKey) { $envLines += "OPS_FARMA_ADMIN_KEY=$farmaAdminKey" }
 if ($pcelinjakAdminKey) { $envLines += "OPS_PCELINJAK_ADMIN_KEY=$pcelinjakAdminKey" }
 if ($cvmakerAdminKey) { $envLines += "OPS_CVMAKER_ADMIN_KEY=$cvmakerAdminKey" }
 if ($notificationAdminKey) { $envLines += "OPS_NOTIFICATION_ADMIN_KEY=$notificationAdminKey" }
+if ($terenAdminKey) { $envLines += "OPS_TEREN_ADMIN_KEY=$terenAdminKey" }
 $envFileBody = ($envLines -join "`n") + "`n"
 $envFileBody = $envFileBody -replace "`r`n", "`n" -replace "`r", ""
 Write-Host "Writing .env on server..." -ForegroundColor DarkCyan

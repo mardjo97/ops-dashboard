@@ -136,9 +136,10 @@ try {
     if ($config["PCELINJAK_ADMIN_KEY"]) { $envLines += "OPS_PCELINJAK_ADMIN_KEY=$($config['PCELINJAK_ADMIN_KEY'])" }
     if ($config["CVMAKER_ADMIN_KEY"]) { $envLines += "OPS_CVMAKER_ADMIN_KEY=$($config['CVMAKER_ADMIN_KEY'])" }
     if ($config["NOTIFICATION_ADMIN_KEY"]) { $envLines += "OPS_NOTIFICATION_ADMIN_KEY=$($config['NOTIFICATION_ADMIN_KEY'])" }
+    if ($config["TEREN_ADMIN_KEY"]) { $envLines += "OPS_TEREN_ADMIN_KEY=$($config['TEREN_ADMIN_KEY'])" }
 
-    $envFileBody = ($envLines -join "`n") + "`n"
-    $envB64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($envFileBody -replace "`r`n", "`n" -replace "`r", ""))
+    $envFileBody = (($envLines -join "`n") + "`n") -replace "`r`n", "`n" -replace "`r", ""
+    $envB64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(($envFileBody)))
     $pathEsc = Esc $path
     Write-Host "`nWriting .env on server..." -ForegroundColor Yellow
     & $plink -batch -ssh -pw $pass $sshTarget "cd '$pathEsc' && echo $envB64 | base64 -d > .env && chmod 600 .env"
@@ -153,11 +154,13 @@ try {
     if ($config["PCELINJAK_ADMIN_KEY"]) { $exportParts += "export OPS_PCELINJAK_ADMIN_KEY='$(Esc $config['PCELINJAK_ADMIN_KEY'])'" }
     if ($config["CVMAKER_ADMIN_KEY"]) { $exportParts += "export OPS_CVMAKER_ADMIN_KEY='$(Esc $config['CVMAKER_ADMIN_KEY'])'" }
     if ($config["NOTIFICATION_ADMIN_KEY"]) { $exportParts += "export OPS_NOTIFICATION_ADMIN_KEY='$(Esc $config['NOTIFICATION_ADMIN_KEY'])'" }
+    if ($config["TEREN_ADMIN_KEY"]) { $exportParts += "export OPS_TEREN_ADMIN_KEY='$(Esc $config['TEREN_ADMIN_KEY'])'" }
     $exportBlock = ($exportParts -join "; ")
     $projectEsc = Esc $composeProjectName
 
     Write-Host "`nStarting compose (no rebuild)..." -ForegroundColor Yellow
-    $remoteCmd = "set -e; cd '$pathEsc'; $exportBlock; docker compose -p '$projectEsc' up -d --no-build --remove-orphans; docker compose -p '$projectEsc' ps"
+    # --force-recreate so the just-loaded image ID replaces the running container
+    $remoteCmd = "set -e; cd '$pathEsc'; $exportBlock; docker compose -p '$projectEsc' up -d --no-build --force-recreate --remove-orphans; docker compose -p '$projectEsc' ps"
     & $plink -batch -ssh -pw $pass $sshTarget $remoteCmd
     if ($LASTEXITCODE -ne 0) { throw "compose up failed" }
 

@@ -45,6 +45,9 @@ public interface OpsConfig {
     @WithName("notification-admin-key")
     Optional<String> notificationAdminKey();
 
+    @WithName("teren-admin-key")
+    Optional<String> terenAdminKey();
+
     interface Admin {
         String username();
 
