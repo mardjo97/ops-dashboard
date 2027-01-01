@@ -39,6 +39,38 @@
         {#if s.statsError}
         <p class="warn">Stats: {s.statsError}</p>
         {#else if s.stats}
+        {#if s.platformCharts}
+        <div class="device-charts">
+            {#for chart in s.platformCharts}
+            <div class="device-chart">
+                <div class="device-chart-head">
+                    <strong>{chart.title}</strong>
+                    <span class="muted tiny">most: {chart.mostUsed} · {chart.total}</span>
+                </div>
+                <div class="device-chart-body">
+                    <svg class="pie" viewBox="0 0 42 42" aria-hidden="true">
+                        <circle cx="21" cy="21" r="18" fill="#10161d"></circle>
+                        {#for slice in chart.slices}
+                        {#if slice.path}
+                        <path d="{slice.path}" fill="{slice.color}"></path>
+                        {/if}
+                        {/for}
+                    </svg>
+                    <ul class="pie-legend">
+                        {#for slice in chart.slices}
+                        <li>
+                            <span class="swatch" style="background:{slice.color}"></span>
+                            <span>{slice.label}</span>
+                            <strong>{slice.value}</strong>
+                            <em>{slice.percent}%</em>
+                        </li>
+                        {/for}
+                    </ul>
+                </div>
+            </div>
+            {/for}
+        </div>
+        {/if}
         <ul class="stats">
             {#for e in s.stats.entrySet}
             <li><span>{e.key}</span><strong>{e.value}</strong></li>

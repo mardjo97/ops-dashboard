@@ -90,7 +90,7 @@ button.secondary {
 .warn { color: var(--warn); font-size: 0.9rem; }
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
   gap: 1rem;
   padding: 1rem 2rem 2rem;
 }
@@ -111,6 +111,54 @@ button.secondary {
 .down .badge { background: color-mix(in srgb, var(--down) 25%, transparent); color: #ffb0b0; }
 .up { border-color: color-mix(in srgb, var(--up) 45%, var(--border)); }
 .down { border-color: color-mix(in srgb, var(--down) 45%, var(--border)); }
+.device-charts {
+  display: grid;
+  gap: 0.85rem;
+  margin-top: 0.9rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--border);
+}
+.device-chart-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  align-items: baseline;
+  margin-bottom: 0.45rem;
+}
+.device-chart-body {
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  gap: 0.75rem;
+  align-items: center;
+}
+.pie {
+  width: 92px;
+  height: 92px;
+}
+.pie-legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.pie-legend li {
+  display: grid;
+  grid-template-columns: 10px 1fr auto auto;
+  gap: 0.4rem;
+  align-items: center;
+  font-size: 0.82rem;
+  padding: 0.12rem 0;
+}
+.pie-legend .swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+}
+.pie-legend em {
+  color: var(--muted);
+  font-style: normal;
+  min-width: 2.4rem;
+  text-align: right;
+}
 .stats {
   list-style: none;
   padding: 0.75rem 0 0;
@@ -177,6 +225,25 @@ button.danger { background: #8b2e2e; }
 .add-form button { grid-column: 1 / -1; width: auto; justify-self: start; }
 code { color: #c9dff7; }
 .inbox { margin: 1rem 2rem; }
+details.inbox > summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  cursor: pointer;
+  list-style: none;
+}
+details.inbox > summary::-webkit-details-marker { display: none; }
+details.inbox > summary::marker { content: ""; }
+details.inbox > summary::after {
+  content: "▸";
+  color: var(--muted);
+  font-size: 0.95rem;
+  transition: transform .15s ease;
+}
+details.inbox[open] > summary::after { transform: rotate(90deg); }
+details.inbox > summary h2 { margin: 0; }
+details.inbox > summary + * { margin-top: 0.85rem; }
 .fb {
   border-top: 1px solid var(--border);
   padding: 0.9rem 0 0.2rem;
