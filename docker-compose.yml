@@ -11,6 +11,7 @@ services:
       # Host /opt is mounted at /host/opt — do NOT mount over /opt (Temurin Java lives there)
       OPS_DEPLOY_ROOT: /host/opt
       QUARKUS_HTTP_PORT: "8090"
+      JAVA_TOOL_OPTIONS: ${JAVA_TOOL_OPTIONS:--XX:+UseContainerSupport -XX:MaxRAMPercentage=70.0 -Xms64m -Xmx320m -XX:+UseSerialGC}
       # Non-interactive git@ pulls from UI Deploy (host keys mounted below)
       GIT_SSH_COMMAND: "ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new"
     env_file:
@@ -25,6 +26,14 @@ services:
       - /root/.ssh:/root/.ssh:ro
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    mem_limit: 448m
+    memswap_limit: 512m
+    cpus: 0.75
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     restart: unless-stopped
 
 volumes:
